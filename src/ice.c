@@ -1859,6 +1859,13 @@ janus_ice_peerconnection_medium *janus_ice_peerconnection_medium_create(janus_ic
 			/* Create an SSRC for RFC4588 as well */
 			medium->ssrc_rtx = janus_random_uint32();	/* FIXME Should we look for conflicts? */
 		}
+
+		//Owais: Generate SSRC for Flex FEC
+		if(janus_flags_is_set(&handle->webrtc_flags, JANUS_ICE_HANDLE_WEBRTC_RFC8627_FEC)) {
+			/* Create an SSRC for RFC8627 as well */
+			medium->ssrc_fec = janus_random_uint32();	/* FIXME Should we look for conflicts? */
+		}
+
 		medium->rtcp_ctx[0] = g_malloc0(sizeof(janus_rtcp_context));
 		medium->rtcp_ctx[0]->tb = (type == JANUS_MEDIA_VIDEO ? 90000 : 48000);	/* May change later */
 		medium->rtcp_ctx[0]->in_link_quality = 100;

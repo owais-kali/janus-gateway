@@ -1679,7 +1679,52 @@ char *janus_sdp_merge(void *ice_handle, janus_sdp *anon, gboolean offer) {
 			a = janus_sdp_attribute_create("ssrc-group", "FID %"SCNu32" %"SCNu32, medium->ssrc, medium->ssrc_rtx);
 			m->attributes = g_list_append(m->attributes, a);
 		}
-		if(m->type == JANUS_SDP_AUDIO || m->type == JANUS_SDP_VIDEO) {
+		
+		//Owais: Add FEC-FR
+		if(medium->ssrc_rtx > 0 && m->type == JANUS_SDP_VIDEO && janus_flags_is_set(&handle->webrtc_flags, JANUS_ICE_HANDLE_WEBRTC_RFC8627_FEC) &&
+				(m->direction == JANUS_SDP_DEFAULT || m->direction == JANUS_SDP_SENDRECV || m->direction == JANUS_SDP_SENDONLY)) {
+			a = janus_sdp_attribute_create("ssrc-group", "FEC-FR %"SCNu32" %"SCNu32, medium->ssrc, medium->ssrc_fec);
+			m->attributes = g_list_append(m->attributes, a);
+		}
+
+		//Owais: Add All the other attributes for FEC 
+		if (m->type == JANUS_SDP_AUDIO || m->type == JANUS_SDP_VIDEO)
+		{
+			if (m->type == JANUS_SDP_VIDEO)
+			{
+				int flexfec_pt = 35; // payload type for flexfec
+				gboolean flexfec_already_added = FALSE;
+
+				// Check if flexfec already exists
+				GList *p = m->ptypes;
+				while (p)
+				{
+					if (GPOINTER_TO_INT(p->data) == flexfec_pt)
+					{
+						flexfec_already_added = TRUE;
+						break;
+					}
+					p = p->next;
+				}
+
+				if (!flexfec_already_added)
+				{
+					m->ptypes = g_list_append(m->ptypes, GINT_TO_POINTER(flexfec_pt));
+
+					a = janus_sdp_attribute_create("rtpmap", "%d flexfec-03/90000", flexfec_pt);
+					m->attributes = g_list_append(m->attributes, a);
+
+					a = janus_sdp_attribute_create("rtcp-fb", "%d goog-remb", flexfec_pt);
+					m->attributes = g_list_append(m->attributes, a);
+
+					a = janus_sdp_attribute_create("rtcp-fb", "%d transport-cc", flexfec_pt);
+					m->attributes = g_list_append(m->attributes, a);
+
+					a = janus_sdp_attribute_create("fmtp", "%d repair-window=10000000", flexfec_pt);
+					m->attributes = g_list_append(m->attributes, a);
+				}
+			}
+
 			if(m->direction != JANUS_SDP_INACTIVE) {
 				if(medium->msid && medium->mstid) {
 					a = janus_sdp_attribute_create("msid", "%s %s", medium->msid, medium->mstid);
@@ -1696,6 +1741,16 @@ char *janus_sdp_merge(void *ice_handle, janus_sdp *anon, gboolean offer) {
 						(m->direction == JANUS_SDP_DEFAULT || m->direction == JANUS_SDP_SENDRECV || m->direction == JANUS_SDP_SENDONLY)) {
 					/* Add rtx SSRC group to negotiate the RFC4588 stuff */
 					a = janus_sdp_attribute_create("ssrc", "%"SCNu32" cname:janus", medium->ssrc_rtx);
+					m->attributes = g_list_append(m->attributes, a);
+				}
+
+				//Owais add the fec ssrc group eg: a=ssrc:549513581 cname:janus
+				if (medium->ssrc_fec > 0 && m->type == JANUS_SDP_VIDEO &&
+					janus_flags_is_set(&handle->webrtc_flags, JANUS_ICE_HANDLE_WEBRTC_RFC8627_FEC) &&
+					(m->direction == JANUS_SDP_DEFAULT || m->direction == JANUS_SDP_SENDRECV || m->direction == JANUS_SDP_SENDONLY))
+				{
+					/* Add fec SSRC group to negotiate the RFC4588 stuff */
+					a = janus_sdp_attribute_create("ssrc", "%" SCNu32 " cname:janus", medium->ssrc_fec);
 					m->attributes = g_list_append(m->attributes, a);
 				}
 			}

@@ -274,6 +274,8 @@ typedef struct janus_ice_trickle janus_ice_trickle;
 #define JANUS_ICE_HANDLE_WEBRTC_RFC4588_RTX			(1 << 19)
 #define JANUS_ICE_HANDLE_WEBRTC_NEW_DATACHAN_SDP	(1 << 20)
 #define JANUS_ICE_HANDLE_WEBRTC_E2EE				(1 << 21)
+//Owais: Macro to Toggle FEC using webrtc flag
+#define JANUS_ICE_HANDLE_WEBRTC_RFC8627_FEC			(1 << 22)
 
 
 /*! \brief Janus media types */
@@ -553,6 +555,9 @@ struct janus_ice_peerconnection_medium {
 	guint32 ssrc;
 	/*! \brief Retransmission SSRC of the server for this medium */
 	guint32 ssrc_rtx;
+	//Owais:
+	/*! \brief FEC SSRC of the server for this medium */
+	guint32 ssrc_fec;
 	/*! \brief SSRC(s) of the peer for this medium (may be simulcasting) */
 	guint32 ssrc_peer[3], ssrc_peer_new[3], ssrc_peer_orig[3], ssrc_peer_temp;
 	/*! \brief Retransmissions SSRC(s) of the peer for this medium (may be simulcasting) */
